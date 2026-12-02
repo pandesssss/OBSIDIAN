@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0b0c10" />
-  <title>OBSIDIAN — Трекер выдержки</title>
+  <title>OBSIDIAN — Трекер контроля</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -22,8 +22,9 @@
       --text: #f2f4fa;
       --muted: #8e96b0;
 
-      --amethyst: #b066ff;
-      --amethyst-soft: rgba(176, 102, 255, 0.15);
+      --amethyst: #a855f7;
+      --amethyst-soft: rgba(168, 85, 247, 0.16);
+      --amethyst-border: rgba(168, 85, 247, 0.55);
       --diamond: #4cc9f0;
       --diamond-soft: rgba(76, 201, 240, 0.14);
       --emerald: #3ee86e;
@@ -32,8 +33,8 @@
       --gold-soft: rgba(255, 189, 46, 0.15);
       --redstone: #ff3b4e;
       --redstone-soft: rgba(255, 59, 78, 0.16);
+      --redstone-border: rgba(255, 59, 78, 0.65);
 
-      --glow: rgba(176, 102, 255, 0.16);
       --pixel: "Press Start 2P", monospace;
       --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
@@ -56,11 +57,10 @@
     .ambient {
       position: fixed;
       inset: -140px 0 auto 0;
-      height: 380px;
-      background: radial-gradient(ellipse at 50% 0%, var(--glow) 0%, transparent 70%);
+      height: 360px;
+      background: radial-gradient(ellipse at 50% 0%, rgba(168, 85, 247, 0.16) 0%, transparent 70%);
       pointer-events: none;
       z-index: 0;
-      transition: background 0.5s ease;
     }
 
     .mc-box {
@@ -75,7 +75,7 @@
     .shell {
       position: relative;
       z-index: 1;
-      max-width: 580px;
+      max-width: 600px;
       margin: 0 auto;
       padding: calc(16px + env(safe-area-inset-top)) 16px calc(36px + env(safe-area-inset-bottom));
     }
@@ -97,13 +97,26 @@
       image-rendering: pixelated;
       filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.65));
     }
-    .brand { display: flex; flex-direction: column; gap: 5px; }
+    .brand { display: flex; flex-direction: column; gap: 4px; }
+    .brand-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .brand h1 {
       font-family: var(--pixel);
-      font-size: 1.1rem;
+      font-size: 1.15rem;
       font-weight: 400;
-      text-shadow: 2px 2px 0 #000;
       letter-spacing: 0.04em;
+      text-shadow: 2px 2px 0 #000;
+    }
+    .rank-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      background: var(--amethyst-soft);
+      border: 2px solid var(--amethyst-border);
+      color: #d8b4fe;
+      font-weight: 800;
+      font-size: 0.74rem;
+      text-transform: uppercase;
     }
     .brand-sub { font-size: 0.84rem; color: var(--muted); }
 
@@ -111,4 +124,766 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      
+      gap: 6px;
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      box-shadow: inset 2px 2px 0 var(--border-light), inset -2px -2px 0 var(--border-dark);
+      color: var(--text);
+      padding: 9px 14px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .08s, background .12s, border-color .12s;
+      font-family: var(--sans);
+    }
+    .mc-btn:hover { background: var(--surface-3); border-color: #4a526e; }
+    .mc-btn:active { transform: translateY(2px); box-shadow: inset 2px 2px 0 var(--border-dark); }
+    .mc-btn.primary { background: #6b21a8; border-color: #a855f7; }
+    .mc-btn.primary:hover { background: #7e22ce; }
+    .mc-btn.green { background: #15803d; border-color: #3ee86e; }
+    .mc-btn.green:hover { background: #16a34a; }
+    .mc-btn.danger { background: rgba(255, 59, 78, 0.18); border-color: var(--redstone-border); color: #ff8a96; }
+    .mc-btn.danger:hover { background: rgba(255, 59, 78, 0.28); }
+
+    /* Сетка */
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    .col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+
+    /* Карточка секции */
+    .panel { padding: 20px; }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .panel-title {
+      font-family: var(--pixel);
+      font-size: 0.8rem;
+      text-shadow: 2px 2px 0 #000;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Блок воздержания */
+    .streak-hero {
+      background: linear-gradient(180deg, #1b1729 0%, #12141d 100%);
+      border: 2px solid #3d345c;
+      box-shadow: inset 2px 2px 0 rgba(255,255,255,0.12), inset -2px -2px 0 rgba(0,0,0,0.75), 0 6px 0 rgba(0,0,0,0.5);
+      padding: 22px 20px;
+    }
+    .weeks-big {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .weeks-num {
+      font-family: var(--pixel);
+      font-size: 1.75rem;
+      color: #d8b4fe;
+      text-shadow: 3px 3px 0 #000;
+    }
+    .weeks-label { font-size: 0.92rem; color: var(--muted); font-weight: 700; margin-top: 4px; }
+
+    .streak-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .stat-slot {
+      background: #0d0f15;
+      border: 2px solid var(--border);
+      padding: 10px 6px;
+      text-align: center;
+      box-shadow: inset 2px 2px 0 rgba(0,0,0,0.6);
+    }
+    .stat-val {
+      font-family: var(--pixel);
+      font-size: 1rem;
+      color: var(--text);
+      margin-bottom: 4px;
+      text-shadow: 1px 1px 0 #000;
+    }
+    .stat-lbl { font-size: 0.72rem; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+
+    /* XP Бар */
+    .xp-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .xp-track {
+      height: 14px;
+      background: #0c0e14;
+      border: 2px solid #000;
+      box-shadow: inset 0 2px 0 rgba(0,0,0,0.8), 0 1px 0 rgba(255,255,255,0.1);
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+    .xp-bar {
+      height: 100%;
+      width: 0%;
+      background: repeating-linear-gradient(90deg, #a855f7 0px, #a855f7 14px, #7e22ce 14px, #7e22ce 16px);
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.4);
+      transition: width 0.4s linear;
+    }
+    .xp-bar.green {
+      background: repeating-linear-gradient(90deg, #3ee86e 0px, #3ee86e 14px, #229e47 14px, #229e47 16px);
+    }
+
+    .streak-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .streak-actions .mc-btn { flex: 1; min-width: 140px; }
+
+    /* Таймер эджинга */
+    .timer-display {
+      text-align: center;
+      padding: 20px 10px;
+      background: #0d0f15;
+      border: 2px solid var(--border);
+      box-shadow: inset 2px 2px 0 rgba(0,0,0,0.7);
+      margin-bottom: 14px;
+    }
+    .timer-digits {
+      font-family: var(--pixel);
+      font-size: 2.1rem;
+      color: var(--emerald);
+      text-shadow: 3px 3px 0 #000;
+      letter-spacing: 0.04em;
+    }
+    .timer-digits.paused { color: var(--gold); }
+    .timer-status { font-size: 0.82rem; color: var(--muted); margin-top: 8px; font-weight: 700; }
+
+    .presets {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .preset-btn {
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      color: var(--text);
+      padding: 8px 4px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .preset-btn:hover { background: var(--surface-3); border-color: #4a526e; }
+    .preset-btn.active { background: var(--emerald-soft); border-color: var(--emerald); color: var(--emerald); }
+
+    .quick-dates {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .custom-time-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .mc-input {
+      flex: 1;
+      background: #0d0f15;
+      border: 2px solid var(--border);
+      color: var(--text);
+      padding: 9px 12px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      font-family: var(--sans);
+      outline: none;
+      color-scheme: dark;
+    }
+    .mc-input:focus { border-color: var(--diamond); }
+
+    .timer-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* 7-дневный хотбар активности */
+    .week-strip {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .day-slot {
+      background: #0d0f15;
+      border: 2px solid var(--border);
+      padding: 8px 4px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .day-slot.today { border-color: var(--diamond); }
+    .day-slot.done { background: var(--emerald-soft); border-color: rgba(62, 232, 110, 0.55); }
+    .day-slot .ds-name { font-size: 0.68rem; color: var(--muted); font-weight: 800; text-transform: uppercase; }
+    .day-slot .ds-min { font-family: var(--pixel); font-size: 0.68rem; color: var(--text); }
+    .day-slot.done .ds-min { color: var(--emerald); }
+
+    .today-summary {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+    .today-summary strong { color: var(--emerald); }
+
+    /* Модальные окна */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      border: 2px solid #4a526e;
+      box-shadow: inset 2px 2px 0 var(--border-light), inset -2px -2px 0 var(--border-dark), 0 12px 32px rgba(0,0,0,0.8);
+      padding: 20px;
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .modal-head h2 { font-family: var(--pixel); font-size: 0.82rem; }
+    .close-btn {
+      background: var(--surface-3);
+      border: 2px solid var(--border);
+      color: var(--text);
+      width: 32px;
+      height: 32px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .sync-area {
+      width: 100%;
+      min-height: 84px;
+      background: #0d0f15;
+      border: 2px solid var(--border);
+      color: var(--diamond);
+      padding: 10px;
+      font-family: monospace;
+      font-size: 0.8rem;
+      margin: 10px 0 12px;
+      resize: vertical;
+    }
+
+    footer {
+      margin-top: 22px;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    /* Планшеты и ПК */
+    @media (min-width: 900px) {
+      .shell { max-width: 1180px; padding: 32px 32px 48px; }
+      .brand h1 { font-size: 1.4rem; }
+      .mc-logo { width: 56px; height: 56px; }
+      .layout { grid-template-columns: 1fr 1fr; gap: 26px; }
+      .weeks-num { font-size: 2rem; }
+      .timer-digits { font-size: 2.6rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient"></div>
+
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand-wrap">
+        <svg class="mc-logo" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-label="OBSIDIAN Logo">
+          <rect width="16" height="16" fill="#06050a"/>
+          <rect x="1" y="1" width="14" height="14" fill="#181226"/>
+          <rect x="2" y="2" width="12" height="12" fill="#231938"/>
+          <rect x="2" y="2" width="3" height="2" fill="#3a275c"/>
+          <rect x="9" y="3" width="4" height="2" fill="#120d1c"/>
+          <rect x="3" y="6" width="2" height="3" fill="#120d1c"/>
+          <rect x="10" y="8" width="3" height="4" fill="#3a275c"/>
+          <rect x="5" y="11" width="4" height="2" fill="#120d1c"/>
+          <rect x="6" y="4" width="2" height="2" fill="#a855f7"/>
+          <rect x="7" y="5" width="1" height="1" fill="#e9d5ff"/>
+          <rect x="11" y="5" width="1" height="2" fill="#a855f7"/>
+          <rect x="4" y="10" width="2" height="1" fill="#a855f7"/>
+          <rect x="8" y="9" width="2" height="2" fill="#7e22ce"/>
+        </svg>
+
+        <div class="brand">
+          <div class="brand-row">
+            <h1>OBSIDIAN</h1>
+            <span class="rank-pill" id="rankPill">Дерево</span>
+          </div>
+          <div class="brand-sub">Воздержание и контроль</div>
+        </div>
+      </div>
+
+      <button class="mc-btn" id="openSync">🔄 Синхрон.</button>
+    </header>
+
+    <div class="layout">
+      <!-- Левая колонка: Воздержание -->
+      <div class="col">
+        <section class="streak-hero">
+          <div class="panel-head">
+            <div class="panel-title">🛡️ Воздержание</div>
+            <span style="font-size:0.78rem;color:var(--muted);font-weight:700;" id="startDateText">—</span>
+          </div>
+
+          <div class="weeks-big">
+            <div>
+              <div class="weeks-num" id="weeksCount">0 нед.</div>
+              <div class="weeks-label" id="totalDaysText">0 дней всего</div>
+            </div>
+          </div>
+
+          <div class="streak-grid">
+            <div class="stat-slot"><div class="stat-val" id="stDays">0</div><div class="stat-lbl">Дней</div></div>
+            <div class="stat-slot"><div class="stat-val" id="stHours">00</div><div class="stat-lbl">Часов</div></div>
+            <div class="stat-slot"><div class="stat-val" id="stMins">00</div><div class="stat-lbl">Мин</div></div>
+            <div class="stat-slot"><div class="stat-val" id="stSecs">00</div><div class="stat-lbl">Сек</div></div>
+          </div>
+
+          <div class="xp-meta">
+            <span id="xpLabel">До следующей недели</span>
+            <span id="xpPct">0%</span>
+          </div>
+          <div class="xp-track">
+            <div class="xp-bar" id="weekXpBar"></div>
+          </div>
+
+          <div class="streak-actions">
+            <button class="mc-btn primary" id="btnSetStart">📅 Когда был последний раз</button>
+            <button class="mc-btn danger" id="btnResetStreak">↺ Сбросить (сейчас)</button>
+          </div>
+        </section>
+
+        <!-- Статистика за 7 дней -->
+        <section class="panel mc-box">
+          <div class="panel-head">
+            <div class="panel-title">📊 Активность (7 дней)</div>
+          </div>
+          <div class="week-strip" id="weekStrip"></div>
+          <div class="today-summary">
+            <span>Сегодня (эджинг):</span>
+            <strong id="todayTotal">0 мин (0 сессий)</strong>
+          </div>
+        </section>
+      </div>
+
+      <!-- Правая колонка: Таймер эджинга -->
+      <div class="col">
+        <section class="panel mc-box">
+          <div class="panel-head">
+            <div class="panel-title">⏱️ Таймер эджинга</div>
+            <span style="font-size:0.78rem;color:var(--emerald);font-weight:800;" id="targetLabel">Цель: 15 мин</span>
+          </div>
+
+          <div class="timer-display">
+            <div class="timer-digits" id="timerDigits">15:00</div>
+            <div class="timer-status" id="timerStatus">Готов к запуску</div>
+          </div>
+
+          <div class="xp-track">
+            <div class="xp-bar green" id="timerXpBar"></div>
+          </div>
+
+          <div class="presets" id="presets">
+            <button class="preset-btn" data-min="5">5м</button>
+            <button class="preset-btn" data-min="10">10м</button>
+            <button class="preset-btn active" data-min="15">15м</button>
+            <button class="preset-btn" data-min="20">20м</button>
+            <button class="preset-btn" data-min="30">30м</button>
+          </div>
+
+          <div class="custom-time-row">
+            <input type="number" min="1" max="180" class="mc-input" id="customMinInput" placeholder="Своё время (мин)..." />
+            <button class="mc-btn" id="btnApplyMin">Задать</button>
+          </div>
+
+          <div class="timer-controls">
+            <button class="mc-btn green" id="btnTimerToggle">▶ Старт</button>
+            <button class="mc-btn" id="btnTimerReset">↺ Сброс</button>
+          </div>
+          <button class="mc-btn primary" id="btnLogNow" style="width:100%;margin-top:10px;">
+            ✓ Засчитать пройденное время
+          </button>
+        </section>
+      </div>
+    </div>
+
+    <footer>
+      Данные сохраняются автоматически на этом устройстве • Для переноса между ПК и телефоном используй «🔄 Синхрон.»
+    </footer>
+  </div>
+
+  <!-- Модалка: Когда был последний раз -->
+  <div class="modal-backdrop" id="dateModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>📅 Последний раз</h2>
+        <button class="close-btn" id="closeDate">✕</button>
+      </div>
+      <p style="font-size:0.86rem;color:var(--muted);margin-bottom:12px;">
+        Выбери дату и время, когда был последний раз — счётчик посчитает всё время с того момента до сейчас:
+      </p>
+      <div class="quick-dates">
+        <button class="mc-btn" data-ago="0">Сейчас</button>
+        <button class="mc-btn" data-ago="1">Вчера</button>
+        <button class="mc-btn" data-ago="3">3 дня назад</button>
+        <button class="mc-btn" data-ago="7">Неделю назад</button>
+      </div>
+      <input type="datetime-local" class="mc-input" id="startDateInput" style="width:100%;margin-bottom:14px;" />
+      <button class="mc-btn primary" id="saveStartDate" style="width:100%;">Сохранить</button>
+    </div>
+  </div>
+
+  <!-- Модалка синхронизации -->
+  <div class="modal-backdrop" id="syncModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>🔄 Синхронизация</h2>
+        <button class="close-btn" id="closeSync">✕</button>
+      </div>
+      <p style="font-size:0.84rem;color:var(--muted);line-height:1.5;">
+        Чтобы перенести прогресс между телефоном и ПК: скопируй код здесь и вставь на другом устройстве.
+      </p>
+      <textarea class="sync-area" id="syncCode" placeholder="Код синхронизации..."></textarea>
+      <div style="display:flex;gap:10px;">
+        <button class="mc-btn" id="btnCopySync" style="flex:1;">📋 Скопировать</button>
+        <button class="mc-btn primary" id="btnImportSync" style="flex:1;">📥 Загрузить</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const STORAGE_KEY = 'obsidian_tracker_v1';
+const DAYS_SHORT = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+
+const RANKS = [
+  { days: 0,  name: 'Дерево' },
+  { days: 3,  name: 'Камень' },
+  { days: 7,  name: 'Железо' },
+  { days: 14, name: 'Золото' },
+  { days: 30, name: 'Алмаз' },
+  { days: 60, name: 'Незерит' },
+  { days: 90, name: 'Обсидиан' }
+];
+
+let state = loadState();
+let timerRemaining = state.timerMinutes * 60;
+let timerTotalSec = state.timerMinutes * 60;
+let timerInterval = null;
+let timerRunning = false;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        startTime: parsed.startTime || Date.now(),
+        timerMinutes: parsed.timerMinutes || 15,
+        sessions: Array.isArray(parsed.sessions) ? parsed.sessions : []
+      };
+    }
+  } catch (e) {}
+  return { startTime: Date.now(), timerMinutes: 15, sessions: [] };
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function todayKey(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function toLocalInputValue(ts) {
+  const d = new Date(ts);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
+function playBeep() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(523.25, ctx.currentTime);
+    osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.15);
+    osc.frequency.setValueAtTime(783.99, ctx.currentTime + 0.3);
+    gain.gain.setValueAtTime(0.12, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.6);
+  } catch (e) {}
+}
+
+function updateStreak() {
+  const diffMs = Math.max(0, Date.now() - state.startTime);
+  const totalSec = Math.floor(diffMs / 1000);
+  const totalDays = Math.floor(totalSec / 86400);
+  const weeks = Math.floor(totalDays / 7);
+  const remDays = totalDays % 7;
+  const hours = Math.floor((totalSec % 86400) / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+
+  document.getElementById('weeksCount').textContent = `${weeks} нед.`;
+  document.getElementById('totalDaysText').textContent = `Всего дней: ${totalDays} (остаток: ${remDays} дн.)`;
+  document.getElementById('stDays').textContent = totalDays;
+  document.getElementById('stHours').textContent = String(hours).padStart(2, '0');
+  document.getElementById('stMins').textContent = String(mins).padStart(2, '0');
+  document.getElementById('stSecs').textContent = String(secs).padStart(2, '0');
+
+  const startDt = new Date(state.startTime);
+  const dateStr = startDt.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const timeStr = startDt.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  document.getElementById('startDateText').textContent = `Последний раз: ${dateStr} в ${timeStr}`;
+
+  const secInWeek = totalSec % (7 * 86400);
+  const pct = Math.min(100, (secInWeek / (7 * 86400)) * 100);
+  document.getElementById('weekXpBar').style.width = pct.toFixed(1) + '%';
+  document.getElementById('xpPct').textContent = Math.floor(pct) + '%';
+  document.getElementById('xpLabel').textContent = `До ${weeks + 1}-й недели`;
+
+  let rank = RANKS[0].name;
+  for (const r of RANKS) {
+    if (totalDays >= r.days) rank = r.name;
+  }
+  document.getElementById('rankPill').textContent = rank;
+}
+
+function renderTimer() {
+  const m = Math.floor(timerRemaining / 60);
+  const s = timerRemaining % 60;
+  const digits = document.getElementById('timerDigits');
+  digits.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  digits.classList.toggle('paused', !timerRunning && timerRemaining < timerTotalSec && timerRemaining > 0);
+
+  const pct = timerTotalSec > 0 ? ((timerTotalSec - timerRemaining) / timerTotalSec) * 100 : 0;
+  document.getElementById('timerXpBar').style.width = Math.min(100, Math.max(0, pct)) + '%';
+  document.getElementById('targetLabel').textContent = `Цель: ${state.timerMinutes} мин`;
+}
+
+function setTimerMinutes(mins) {
+  const clean = Math.max(1, Math.min(180, parseInt(mins, 10) || 15));
+  stopTimer();
+  state.timerMinutes = clean;
+  timerTotalSec = clean * 60;
+  timerRemaining = timerTotalSec;
+  saveState();
+
+  document.querySelectorAll('.preset-btn').forEach(b => {
+    b.classList.toggle('active', Number(b.dataset.min) === clean);
+  });
+  document.getElementById('timerStatus').textContent = 'Готов к запуску';
+  renderTimer();
+}
+
+function stopTimer() {
+  if (timerInterval) clearInterval(timerInterval);
+  timerInterval = null;
+  timerRunning = false;
+  document.getElementById('btnTimerToggle').textContent = '▶ Старт';
+}
+
+function toggleTimer() {
+  if (timerRunning) {
+    stopTimer();
+    document.getElementById('timerStatus').textContent = 'На паузе';
+    renderTimer();
+    return;
+  }
+  if (timerRemaining <= 0) {
+    timerRemaining = timerTotalSec;
+  }
+  timerRunning = true;
+  document.getElementById('btnTimerToggle').textContent = '⏸ Пауза';
+  document.getElementById('timerStatus').textContent = 'Идёт сессия...';
+
+  timerInterval = setInterval(() => {
+    timerRemaining--;
+    renderTimer();
+    if (timerRemaining <= 0) {
+      stopTimer();
+      playBeep();
+      logSession(state.timerMinutes);
+      document.getElementById('timerStatus').textContent = '✅ Сессия завершена и сохранена!';
+    }
+  }, 1000);
+}
+
+function logSession(minutes) {
+  if (minutes < 1) return;
+  state.sessions.push({ date: todayKey(), minutes: Math.round(minutes), ts: Date.now() });
+  saveState();
+  renderStats();
+}
+
+function renderStats() {
+  const strip = document.getElementById('weekStrip');
+  strip.innerHTML = '';
+  const today = new Date();
+  const tKey = todayKey(today);
+
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(today.getDate() - i);
+    const k = todayKey(d);
+    const daySessions = state.sessions.filter(s => s.date === k);
+    const totalMin = daySessions.reduce((acc, s) => acc + s.minutes, 0);
+
+    const slot = document.createElement('div');
+    slot.className = 'day-slot' + (k === tKey ? ' today' : '') + (totalMin > 0 ? ' done' : '');
+    slot.innerHTML = `
+      <span class="ds-name">${DAYS_SHORT[d.getDay()]}</span>
+      <span class="ds-min">${totalMin > 0 ? totalMin + 'м' : '—'}</span>
+    `;
+    strip.appendChild(slot);
+  }
+
+  const todaySessions = state.sessions.filter(s => s.date === tKey);
+  const todayMin = todaySessions.reduce((acc, s) => acc + s.minutes, 0);
+  document.getElementById('todayTotal').textContent = `${todayMin} мин (${todaySessions.length} сесс.)`;
+}
+
+// События таймера
+document.querySelectorAll('.preset-btn').forEach(btn => {
+  btn.onclick = () => setTimerMinutes(btn.dataset.min);
+});
+document.getElementById('btnApplyMin').onclick = () => {
+  const val = document.getElementById('customMinInput').value;
+  if (val) setTimerMinutes(val);
+};
+document.getElementById('btnTimerToggle').onclick = toggleTimer;
+document.getElementById('btnTimerReset').onclick = () => {
+  stopTimer();
+  timerRemaining = timerTotalSec;
+  document.getElementById('timerStatus').textContent = 'Готов к запуску';
+  renderTimer();
+};
+document.getElementById('btnLogNow').onclick = () => {
+  const elapsedMin = Math.round((timerTotalSec - timerRemaining) / 60);
+  const toLog = elapsedMin >= 1 ? elapsedMin : state.timerMinutes;
+  stopTimer();
+  timerRemaining = timerTotalSec;
+  logSession(toLog);
+  document.getElementById('timerStatus').textContent = `✅ Записано +${toLog} мин`;
+  renderTimer();
+};
+
+// Сброс и выбор даты последнего раза
+document.getElementById('btnResetStreak').onclick = () => {
+  if (confirm('Сбросить счётчик воздержания на сейчас?')) {
+    state.startTime = Date.now();
+    saveState();
+    updateStreak();
+  }
+};
+
+const dateModal = document.getElementById('dateModal');
+const startInput = document.getElementById('startDateInput');
+
+document.getElementById('btnSetStart').onclick = () => {
+  startInput.max = toLocalInputValue(Date.now());
+  startInput.value = toLocalInputValue(state.startTime);
+  dateModal.classList.add('open');
+};
+document.querySelectorAll('.quick-dates button').forEach(btn => {
+  btn.onclick = () => {
+    const daysAgo = Number(btn.dataset.ago);
+    startInput.value = toLocalInputValue(Date.now() - daysAgo * 86400000);
+  };
+});
+document.getElementById('closeDate').onclick = () => dateModal.classList.remove('open');
+document.getElementById('saveStartDate').onclick = () => {
+  const val = startInput.value;
+  if (val) {
+    const picked = new Date(val).getTime();
+    state.startTime = Math.min(picked, Date.now());
+    saveState();
+    updateStreak();
+  }
+  dateModal.classList.remove('open');
+};
+
+// Синхронизация (Base64 код)
+const syncModal = document.getElementById('syncModal');
+document.getElementById('openSync').onclick = () => {
+  document.getElementById('syncCode').value = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+  syncModal.classList.add('open');
+};
+document.getElementById('closeSync').onclick = () => syncModal.classList.remove('open');
+document.getElementById('btnCopySync').onclick = async () => {
+  const area = document.getElementById('syncCode');
+  area.select();
+  try { await navigator.clipboard.writeText(area.value); } catch (e) {}
+  document.getElementById('btnCopySync').textContent = '✓ Скопировано';
+  setTimeout(() => document.getElementById('btnCopySync').textContent = '📋 Скопировать', 1500);
+};
+document.getElementById('btnImportSync').onclick = () => {
+  try {
+    const raw = document.getElementById('syncCode').value.trim();
+    const decoded = JSON.parse(decodeURIComponent(escape(atob(raw))));
+    if (!decoded.startTime) throw new Error();
+    state = decoded;
+    saveState();
+    setTimerMinutes(state.timerMinutes || 15);
+    updateStreak();
+    renderStats();
+    syncModal.classList.remove('open');
+    alert('Прогресс успешно загружен!');
+  } catch (e) {
+    alert('Неверный код синхронизации');
+  }
+};
+
+// Старт
+setTimerMinutes(state.timerMinutes);
+updateStreak();
+renderStats();
+setInterval(updateStreak, 1000);
+</script>
+</body>
+</html>
