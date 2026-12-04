@@ -870,7 +870,6 @@ function logSession(minutes) {
   if (minutes < 1) return;
   const tKey = todayKey();
   state.sessions.push({ date: tKey, minutes: Math.round(minutes), ts: Date.now() });
-  // Если сегодня ещё не отмечен срыв, ставим статус "Эджинг (удержался)"
   const cur = state.dayLogs[tKey];
   if (cur !== 'edging_relapse' && cur !== 'relapse') {
     state.dayLogs[tKey] = 'edging';
@@ -925,7 +924,6 @@ function renderStats() {
     strip.appendChild(slot);
   }
 
-  // Журнал последних отметок
   const hist = document.getElementById('historyList');
   const keys = Object.keys(state.dayLogs).sort().reverse().slice(0, 14);
   if (keys.length === 0) {
@@ -950,7 +948,6 @@ function renderStats() {
   document.getElementById('todayTotal').textContent = `${todayMin} мин (${todaySessions.length} сесс.)`;
 }
 
-// Кнопки статуса дня
 document.querySelectorAll('.status-btn').forEach(btn => {
   btn.onclick = () => setDayStatus(selectedDayKey, btn.dataset.status);
 });
@@ -960,7 +957,6 @@ document.getElementById('btnClearDay').onclick = () => {
   renderStats();
 };
 
-// События таймера
 document.querySelectorAll('.preset-btn').forEach(btn => {
   btn.onclick = () => setTimerMinutes(btn.dataset.min);
 });
@@ -985,7 +981,6 @@ document.getElementById('btnLogNow').onclick = () => {
   renderTimer();
 };
 
-// Сброс и выбор даты последнего раза
 document.getElementById('btnResetStreak').onclick = () => {
   if (confirm('Сбросить счётчик воздержания на сейчас?')) {
     state.startTime = Date.now();
@@ -1020,7 +1015,6 @@ document.getElementById('saveStartDate').onclick = () => {
   dateModal.classList.remove('open');
 };
 
-// Синхронизация (Base64 код)
 const syncModal = document.getElementById('syncModal');
 document.getElementById('openSync').onclick = () => {
   document.getElementById('syncCode').value = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
@@ -1056,7 +1050,6 @@ document.getElementById('btnImportSync').onclick = () => {
   }
 };
 
-// Старт
 setTimerMinutes(state.timerMinutes);
 updateStreak();
 renderStats();
