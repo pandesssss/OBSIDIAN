@@ -142,7 +142,7 @@
     .mc-btn.primary:hover { background: #7e22ce; }
     .mc-btn.green { background: #15803d; border-color: #3ee86e; }
     .mc-btn.green:hover { background: #16a34a; }
-    .mc-btn.gold { background: rgba(255, 189, 46, 0.18); border-color: rgba(255, 189, 46, 0.6); color: #ffe08a; }
+    .mc-btn.gold { background: rgba(255, 189, 46, 0.18); border-color: rgba(255, 189, 46, 0.65); color: #ffe08a; }
     .mc-btn.gold:hover { background: rgba(255, 189, 46, 0.28); }
     .mc-btn.danger { background: rgba(255, 59, 78, 0.18); border-color: var(--redstone-border); color: #ff8a96; }
     .mc-btn.danger:hover { background: rgba(255, 59, 78, 0.28); }
@@ -339,6 +339,7 @@
     .history-item.st-relapse { border-left: 4px solid var(--redstone); }
     .hi-date { color: var(--muted); font-weight: 700; font-size: 0.76rem; white-space: nowrap; }
     .hi-text { font-weight: 700; flex: 1; }
+    .hi-badges { display: flex; gap: 6px; align-items: center; font-weight: 800; font-size: 0.76rem; }
 
     /* Таймер эджинга */
     .timer-display {
@@ -358,6 +359,36 @@
     }
     .timer-digits.paused { color: var(--gold); }
     .timer-status { font-size: 0.82rem; color: var(--muted); margin-top: 8px; font-weight: 700; }
+
+    /* Счётчик "На грани" */
+    .edge-counter-box {
+      background: #0d0f15;
+      border: 2px solid rgba(255, 189, 46, 0.4);
+      padding: 12px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .edge-counter-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .edge-num {
+      font-family: var(--pixel);
+      font-size: 1.15rem;
+      color: var(--gold);
+      text-shadow: 2px 2px 0 #000;
+    }
+    .edge-counter-btns {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+    }
 
     .presets {
       display: grid;
@@ -419,6 +450,8 @@
       font-size: 0.86rem;
       font-weight: 700;
       margin-top: 12px;
+      gap: 8px;
+      flex-wrap: wrap;
     }
     .today-summary strong { color: var(--emerald); }
 
@@ -597,7 +630,7 @@
         </section>
       </div>
 
-      <!-- Правая колонка: Таймер эджинга -->
+      <!-- Правая колонка: Таймер эджинга + Счётчик граней -->
       <div class="col">
         <section class="panel mc-box">
           <div class="panel-head">
@@ -612,6 +645,18 @@
 
           <div class="xp-track">
             <div class="xp-bar green" id="timerXpBar"></div>
+          </div>
+
+          <!-- Счётчик доведения до грани -->
+          <div class="edge-counter-box">
+            <div class="edge-counter-top">
+              <span>⚡ Довёл до грани (сессия):</span>
+              <span class="edge-num" id="edgeCountVal">0</span>
+            </div>
+            <div class="edge-counter-btns">
+              <button class="mc-btn gold" id="btnEdgePlus" style="padding:12px;">⚡ +1 На грани</button>
+              <button class="mc-btn" id="btnEdgeMinus" title="Убавить 1">−1</button>
+            </div>
           </div>
 
           <div class="presets" id="presets">
@@ -636,8 +681,8 @@
           </button>
 
           <div class="today-summary">
-            <span>Сегодня (эджинг):</span>
-            <strong id="todayTotal">0 мин (0 сессий)</strong>
+            <span>Сегодня:</span>
+            <strong id="todayTotal">0 мин · 0 сесс. · ⚡0</strong>
           </div>
         </section>
       </div>
@@ -714,6 +759,7 @@ let timerRemaining = state.timerMinutes * 60;
 let timerTotalSec = state.timerMinutes * 60;
 let timerInterval = null;
 let timerRunning = false;
+let currentEdges = 0;
 
 function loadState() {
   try {
@@ -769,6 +815,10 @@ function playBeep() {
     osc.start();
     osc.stop(ctx.currentTime + 0.6);
   } catch (e) {}
+}
+
+function renderEdgeCount() {
+  document.getElementById('edgeCountVal').textContent = currentEdges;
 }
 
 function updateStreak() {
@@ -863,16 +913,23 @@ function toggleTimer() {
     if (timerRemaining <= 0) {
       stopTimer();
       playBeep();
-      logSession(state.timerMinutes);
+      logSession(state.timerMinutes, currentEdges);
+      currentEdges = 0;
+      renderEdgeCount();
       document.getElementById('timerStatus').textContent = '✅ Сессия завершена и сохранена!';
     }
   }, 1000);
 }
 
-function logSession(minutes) {
-  if (minutes < 1) return;
+function logSession(minutes, edges = 0) {
+  if (minutes < 1 && edges < 1) return;
   const tKey = todayKey();
-  state.sessions.push({ date: tKey, minutes: Math.round(minutes), ts: Date.now() });
+  state.sessions.push({
+    date: tKey,
+    minutes: Math.max(0, Math.round(minutes)),
+    edges: Math.max(0, Math.round(edges)),
+    ts: Date.now()
+  });
   const cur = state.dayLogs[tKey];
   if (cur !== 'edging_relapse' && cur !== 'relapse') {
     state.dayLogs[tKey] = 'edging';
@@ -907,7 +964,7 @@ function renderStats() {
     d.setDate(today.getDate() - i);
     const k = todayKey(d);
     const daySessions = state.sessions.filter(s => s.date === k);
-    const totalMin = daySessions.reduce((acc, s) => acc + s.minutes, 0);
+    const totalMin = daySessions.reduce((acc, s) => acc + (s.minutes || 0), 0);
     const status = state.dayLogs[k] || null;
     const meta = status ? STATUS_META[status] : null;
 
@@ -935,21 +992,39 @@ function renderStats() {
     hist.innerHTML = keys.map(k => {
       const st = state.dayLogs[k];
       const meta = STATUS_META[st] || { icon: '·', label: st };
-      const mins = state.sessions.filter(s => s.date === k).reduce((a, b) => a + b.minutes, 0);
+      const daySess = state.sessions.filter(s => s.date === k);
+      const mins = daySess.reduce((a, b) => a + (b.minutes || 0), 0);
+      const edges = daySess.reduce((a, b) => a + (b.edges || 0), 0);
       return `
         <div class="history-item st-${st}">
           <span class="hi-date">${formatKeyRu(k)}</span>
           <span class="hi-text">${meta.icon} ${meta.label}</span>
-          ${mins > 0 ? `<span style="color:var(--emerald);font-weight:800;font-size:0.76rem;">${mins}м</span>` : ''}
+          <span class="hi-badges">
+            ${mins > 0 ? `<span style="color:var(--emerald);">${mins}м</span>` : ''}
+            ${edges > 0 ? `<span style="color:var(--gold);">⚡${edges}</span>` : ''}
+          </span>
         </div>
       `;
     }).join('');
   }
 
   const todaySessions = state.sessions.filter(s => s.date === tKey);
-  const todayMin = todaySessions.reduce((acc, s) => acc + s.minutes, 0);
-  document.getElementById('todayTotal').textContent = `${todayMin} мин (${todaySessions.length} сесс.)`;
+  const todayMin = todaySessions.reduce((acc, s) => acc + (s.minutes || 0), 0);
+  const todayEdges = todaySessions.reduce((acc, s) => acc + (s.edges || 0), 0);
+  document.getElementById('todayTotal').textContent = `${todayMin} мин · ${todaySessions.length} сесс. · ⚡${todayEdges}`;
 }
+
+// Счётчик "На грани"
+document.getElementById('btnEdgePlus').onclick = () => {
+  currentEdges++;
+  renderEdgeCount();
+};
+document.getElementById('btnEdgeMinus').onclick = () => {
+  if (currentEdges > 0) {
+    currentEdges--;
+    renderEdgeCount();
+  }
+};
 
 document.querySelectorAll('.status-btn').forEach(btn => {
   btn.onclick = () => setDayStatus(selectedDayKey, btn.dataset.status);
@@ -971,16 +1046,21 @@ document.getElementById('btnTimerToggle').onclick = toggleTimer;
 document.getElementById('btnTimerReset').onclick = () => {
   stopTimer();
   timerRemaining = timerTotalSec;
+  currentEdges = 0;
+  renderEdgeCount();
   document.getElementById('timerStatus').textContent = 'Готов к запуску';
   renderTimer();
 };
 document.getElementById('btnLogNow').onclick = () => {
   const elapsedMin = Math.round((timerTotalSec - timerRemaining) / 60);
   const toLog = elapsedMin >= 1 ? elapsedMin : state.timerMinutes;
+  const edgesToLog = currentEdges;
   stopTimer();
   timerRemaining = timerTotalSec;
-  logSession(toLog);
-  document.getElementById('timerStatus').textContent = `✅ Записано +${toLog} мин`;
+  currentEdges = 0;
+  renderEdgeCount();
+  logSession(toLog, edgesToLog);
+  document.getElementById('timerStatus').textContent = `✅ Записано +${toLog} мин` + (edgesToLog > 0 ? ` · ⚡${edgesToLog}` : '');
   renderTimer();
 };
 
@@ -1054,6 +1134,7 @@ document.getElementById('btnImportSync').onclick = () => {
 };
 
 setTimerMinutes(state.timerMinutes);
+renderEdgeCount();
 updateStreak();
 renderStats();
 setInterval(updateStreak, 1000);
